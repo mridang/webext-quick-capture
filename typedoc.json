@@ -1,0 +1,11 @@
+{
+  "entryPoints": [
+    "src/background.ts",
+    "src/constants.ts",
+    "src/types.ts",
+    "src/validation.ts"
+  ],
+  "out": "build/docs",
+  "intentionallyNotExported": ["ExtensionError"],
+  "treatWarningsAsErrors": false
+}
