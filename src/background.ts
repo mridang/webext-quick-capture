@@ -9,7 +9,7 @@ import {
   OFFSCREEN_PATH,
   CAPTURE_FORMAT,
 } from './constants.js';
-import { validateTab, validateDataUrl } from './validation.js';
+import { validateActiveTab, validateDataUrl } from './validation.js';
 import type { Result } from './types.js';
 
 /**
@@ -80,17 +80,17 @@ async function playSound(src: string): Promise<void> {
  * ```
  */
 export async function captureScreenshot(
-  windowId: number,
+  windowId: string,
 ): Promise<Result<string>> {
   try {
-    const dataUrl = await chrome.tabs.captureVisibleTab(windowId, {
+    const dataUrl = await chrome.tabs.captureVisibleTab(Number(windowId), {
       format: CAPTURE_FORMAT,
     });
     return validateDataUrl(dataUrl);
   } catch (error) {
     return {
       success: false,
-      error: {
+      failure: {
         type: 'CAPTURE_FAILED',
         message:
           error instanceof Error ? error.message : 'Unknown capture error',
@@ -125,14 +125,14 @@ declare global {
  * ```ts
  * const result = await copyImageToClipboard(tabId, dataUrl);
  * if (!result.success) {
- *   console.error(result.error.message);
+ *   console.error(result.failure.message);
  * }
  * ```
  */
 export async function copyImageToClipboard(
   tabId: number,
   dataUrl: string,
-): Promise<Result<null>> {
+): Promise<Result<boolean>> {
   try {
     await chrome.scripting.executeScript({
       target: { tabId },
@@ -152,11 +152,11 @@ export async function copyImageToClipboard(
       },
       args: [dataUrl],
     });
-    return { success: true, value: null };
+    return { success: true, value: true };
   } catch (error) {
     return {
       success: false,
-      error: {
+      failure: {
         type: 'CLIPBOARD_FAILED',
         message:
           error instanceof Error ? error.message : 'Unknown clipboard error',
@@ -179,23 +179,23 @@ export async function copyImageToClipboard(
  */
 export async function handleContextMenuClick(
   info: chrome.contextMenus.OnClickData,
-  tab?: chrome.tabs.Tab,
+  tab: chrome.tabs.Tab,
 ): Promise<void> {
   if (info.menuItemId !== MENU_ID) {
     return;
   }
 
-  const tabResult = validateTab(tab);
+  const tabResult = validateActiveTab(tab);
   if (!tabResult.success) {
-    console.error('Validation failed:', tabResult.error.message);
+    console.error('Validation failed:', tabResult.failure.message);
     return;
   }
 
   const validTab = tabResult.value;
-  const captureResult = await captureScreenshot(validTab.windowId);
+  const captureResult = await captureScreenshot(String(validTab.windowId));
 
   if (!captureResult.success) {
-    console.error('Capture failed:', captureResult.error.message);
+    console.error('Capture failed:', captureResult.failure.message);
     return;
   }
 
@@ -205,7 +205,7 @@ export async function handleContextMenuClick(
   );
 
   if (!clipboardResult.success) {
-    console.error('Clipboard failed:', clipboardResult.error.message);
+    console.error('Clipboard failed:', clipboardResult.failure.message);
   }
 
   await playSound(SOUND_PATH);
@@ -216,10 +216,10 @@ export async function handleContextMenuClick(
  * appears for any page. Logs errors without throwing.
  * @example
  * ```ts
- * chrome.runtime.onInstalled.addListener(initializeContextMenu);
+ * chrome.runtime.onInstalled.addListener(setupContextMenu);
  * ```
  */
-export function initializeContextMenu(): void {
+export function setupContextMenu(): void {
   try {
     chrome.contextMenus.create({
       id: MENU_ID,
@@ -234,7 +234,7 @@ export function initializeContextMenu(): void {
   }
 }
 
-chrome.runtime.onInstalled.addListener(initializeContextMenu);
+chrome.runtime.onInstalled.addListener(setupContextMenu);
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  void handleContextMenuClick(info, tab);
+  void handleContextMenuClick(info, tab as chrome.tabs.Tab);
 });

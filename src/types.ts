@@ -9,4 +9,4 @@ type ExtensionError =
 
 export type Result<T, E = ExtensionError> =
   | { readonly success: true; readonly value: T }
-  | { readonly success: false; readonly error: E };
+  | { readonly success: false; readonly failure: E };

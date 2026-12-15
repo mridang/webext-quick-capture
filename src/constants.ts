@@ -4,10 +4,10 @@
 
 export const MENU_ID = 'capture-screenshot' as const;
 
-export const MENU_TITLE = 'Capture screenshot' as const;
+export const MENU_TITLE = 'Take screenshot' as const;
 
 export const SOUND_PATH = 'assets/camera-shutter-click-03.mp3' as const;
 
 export const OFFSCREEN_PATH = 'offscreen.html' as const;
 
-export const CAPTURE_FORMAT = 'png' as const;
+export const CAPTURE_FORMAT = 'jpeg' as const;
